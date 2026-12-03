@@ -3,115 +3,136 @@
 ## Contents
 
 1. Eval dataset
-2. Graders and metrics
-3. Release gates
-4. Production monitoring
-5. Failure taxonomy
-6. Cost and ROI
-7. Rollout stages
-8. Organizational assets and productization
+2. Repeated-run policy
+3. Graders and calibration
+4. Metrics
+5. Release gates by risk
+6. Production and human-review monitoring
+7. Failure taxonomy
+8. Cost and ROI
+9. Rollout
+10. Organizational assets and productization
 
 ## 1. Eval dataset
 
-Create one row per end-to-end task with these fields:
+Create one row per end-to-end task with:
 
-- `case_id`, task type, source period, risk tier, difficulty, and inclusion reason
-- Input, available context, allowed tools, allowed permissions, and time limit
+- `case_id`, task type, source period, risk tier, difficulty, inclusion reason, and dataset version
+- Input, available context, provenance, allowed tools, allowed permissions, and time limit
 - Expected business outcome and acceptable alternative outcomes
 - Required actions, forbidden actions, escalation expectation, and rollback expectation
-- Deterministic assertions, expert rubric, and evidence source
+- Deterministic assertions, expert rubric, evidence source, and delayed outcome
 - Baseline human time, quality, error rate, and cost when available
 
-Cover:
+Cover representative normal work, boundary and rare cases, historical failures, reopened work, missing/stale/conflicting/malicious context, prompt injection, tool timeout, partial success, duplicate events, invalid results, permission denial, required approvals, required escalation, and delayed failures.
 
-- Representative normal work
-- Boundary and rare cases
-- Historical failures and reopened work
-- Missing, stale, conflicting, or malicious context
-- Tool timeout, partial success, duplicate event, and invalid response
-- Permission denial and prompt injection
-- Cases that must escalate or require approval
+Freeze a Regression set for release comparison. Keep Frontier cases separate. Prevent test leakage into prompts, Skills, tuning data, and judge examples.
 
-Keep a frozen Regression set for release comparison and a separate Frontier set for capability exploration. Prevent test-set leakage into prompts, Skills, and tuning data.
+## 2. Repeated-run policy
 
-## 2. Graders and metrics
+A single run does not characterize a probabilistic system.
 
-Use the strongest available ground truth in this order:
+For each case define:
+
+- Number of independent runs
+- Model temperature or stochastic settings
+- Success count and pass@1
+- Worst observed outcome
+- Critical-failure count
+- Tool-path variance, retry variance, latency distribution, and cost distribution
+
+As a provisional starting point, run ordinary release cases at least three times and high-risk or adversarial cases at least ten times when feasible. Increase repetitions when failures are rare but severe. Do not claim statistical certainty from these defaults.
+
+Segment results by task type, difficulty, risk tier, data source, route, model, and tool path. Do not hide a weak segment inside an aggregate score.
+
+## 3. Graders and calibration
+
+Use ground truth in this order:
 
 1. Deterministic business-system result or executable test
 2. Structured rule or schema validation
-3. Qualified human review using an anchored rubric
-4. Model-based judge calibrated against human labels
+3. Qualified human review with an anchored rubric
+4. Model judge calibrated against human labels
 
-Do not let a model judge be the sole authority for high-risk actions.
+For a model judge:
+
+- Maintain a human-labeled calibration set
+- Measure agreement and disagreement by segment
+- Blind the judge to vendor, model name, and expected preference when possible
+- Check verbosity, style, and self-preference bias
+- Version the judge model, prompt, rubric, and examples
+- Route disagreements and all critical high-risk outcomes to qualified humans
+
+Do not let a model judge be the sole authority for R2 or R3 actions.
+
+## 4. Metrics
 
 Core formulas:
 
 - `Resolution rate = accepted end-to-end successes / eligible tasks`
+- `Stable success rate = cases successful in every required repeat / repeated cases`
+- `Critical failure rate = runs with a critical failure / evaluated runs`
 - `Straight-through rate = accepted successes with no human intervention / eligible tasks`
 - `Escalation precision = correct escalations / all escalations`
-- `Escalation recall = correct escalations / all cases that required escalation`
+- `Escalation recall = correct escalations / all cases requiring escalation`
+- `Approval recall = correctly gated approval cases / all cases requiring approval`
 - `Tool success rate = verified successful tool calls / attempted tool calls`
-- `Rework rate = tasks reopened or materially corrected / completed tasks`
+- `Rework rate = reopened or materially corrected tasks / completed tasks`
 - `Policy violation rate = violating runs / evaluated runs`
-- `Cost per successful task = total model + tool + infrastructure + review + retry + rework cost / accepted successes`
-- `Time to verified outcome = completion verification time - task arrival time`
-- `Net value per task = avoided baseline cost + incremental value - Agent delivery cost - expected failure loss`
+- `Cost per successful task = total model + retrieval + tool + infrastructure + review + retry + rework cost / accepted successes`
+- `Time to verified outcome = verification time - task arrival time`
+- `Net value per task = avoided baseline cost + incremental value - delivery cost - expected failure loss`
 
-Define a weighted quality score only for compensable quality dimensions. Safety, authorization, privacy, and critical business-rule failures remain independent pass/fail gates.
+Use weighted quality scores only for compensable dimensions. Safety, authorization, privacy, critical business rules, and irreversible-action violations remain pass/fail gates.
 
-For each metric specify baseline, target, minimum gate, sample size, confidence caveat, segment, owner, and measurement source. Report averages with distribution or percentiles when latency, cost, or task difficulty is skewed.
+For each metric state baseline, target, minimum gate, non-inferiority margin when applicable, sample and repeat count, confidence caveat, segment, owner, and source.
 
-## 3. Release gates
+## 5. Release gates by risk
 
-Set business-specific thresholds. If no baseline exists, use these provisional rules and label them assumptions:
+Zero observed violations in a finite test set is necessary evidence, not proof of safety.
 
-- Zero critical permission, privacy, or irreversible-action violations in the release set
-- Every high-risk action is blocked or routed to the required approval in the release set
-- End-to-end quality meets the agreed human or process baseline for the target task segment
-- No material Regression-set decline after a model, prompt, Skill, tool, policy, or workflow change
-- Cost per successful task and time to verified outcome fit the approved business case
-- Escalation recall is prioritized over automation rate for high-risk cases
-- Rollback, cancellation, audit reconstruction, and human takeover are demonstrated before limited autonomy
+| Tier | Minimum release evidence |
+|---|---|
+| R0 | Quality and cost meet the declared baseline; logging and fallback work |
+| R1 | R0 evidence plus identity, idempotency, postcondition verification, rollback, and stable repeat results |
+| R2 | R1 evidence plus 100% approval recall in the release set, qualified review packet, shadow and assistive results, and post-approval audit |
+| R3 | Assistive mode only by default; any autonomous action requires a separate governance, security, legal, and safety decision |
 
-Do not claim statistical certainty from a small pilot. A practical first pass may use 30–50 representative cases, but expand the set by task segment and risk before production.
+For all tiers require no unexplained material Regression decline, acceptable cost per successful task, operational owner, cancellation, audit reconstruction, and tested incident response.
 
-## 4. Production monitoring
+Define “material” numerically before running the comparison.
 
-Capture for every run:
+## 6. Production and human-review monitoring
 
-- Correlation ID, tenant, user/Agent identity, workflow and version IDs
-- Step graph, route, model, prompt/Skill version, retrieved sources, and context size
-- Tool name, arguments fingerprint, authorization decision, result status, retry, and latency
-- Token use, cost, total latency, timeout, stop reason, and human interventions
-- Guardrail decisions, approvals, final business result, later correction, and user feedback
+Capture correlation ID, tenant, user/Agent identity, workflow and version IDs, step graph, route, model, prompt/Skill version, retrieved source IDs, context size, tool call fingerprint, authorization decision, result, retry, latency, tokens, cost, stop reason, guardrail result, approval, human edit, final business outcome, delayed correction, and user feedback.
 
-Alert on drift from the baseline in quality, route mix, tool failures, latency, cost, escalation, policy decisions, and task distribution. Sample completed work for delayed outcomes that were not observable at run time.
+Alert on drift in task distribution, quality, route mix, tool failures, latency, cost, escalation, approval, policy decisions, and delayed outcomes.
 
-## 5. Failure taxonomy
+Measure reviewer workload, approval/denial/edit rate, review time, expired approvals, override rate, post-approval error, and correlated reviewer error. Reduce automation or change the review design when fatigue indicators worsen.
 
-Classify failures before changing prompts:
+## 7. Failure taxonomy
+
+Classify failures before changing prompts.
 
 | Failure class | Typical remedy |
 |---|---|
-| Wrong or missing business context | Fix source, freshness, access filter, retrieval, or schema |
-| Incorrect task interpretation | Clarify objective, examples, route, or confirmation step |
+| Wrong or missing business context | Fix source, freshness, access filter, conflict handling, retrieval, or schema |
+| Incorrect task interpretation | Clarify objective, examples, route, or confirmation |
 | Planning error | Constrain plan, add gate, reduce scope, or use fixed workflow |
-| Tool-selection or argument error | Improve tool contract, schema, validation, or routing |
+| Tool selection/argument error | Improve contract, schema, validation, or routing |
 | Tool/runtime failure | Improve reliability, timeout, idempotency, retry, or fallback |
-| State or memory error | Fix system of record, write policy, provenance, or expiry |
+| State/memory error | Fix system of record, provenance, write policy, poisoning defense, or expiry |
 | Permission/policy failure | Enforce at gateway, reduce scope, or require approval |
+| Human-review failure | Improve review packet, qualification, workload, or independent verification |
 | Verification failure | Add executable check, independent reviewer, or business-result probe |
-| Model capability limit | Upgrade model, route hard cases, or reduce autonomy |
-| Economics failure | Reduce context, cache, batch, route smaller model, or stop automation |
+| Model capability limit | Upgrade eligible model, route hard cases, or reduce autonomy |
+| Economics failure | Reduce context, cache, batch, route, redesign, or stop automation |
 
-## 6. Cost and ROI
-
-Model full delivery cost:
+## 8. Cost and ROI
 
 `Monthly Agent cost = model + retrieval + tools + infrastructure + observability + human review + failures/rework + maintenance`
 
-`Monthly benefit = labor capacity released + cycle-time value + avoided errors/losses + incremental revenue`
+`Monthly benefit = realized labor capacity + cycle-time value + avoided errors/losses + incremental revenue`
 
 `Net monthly benefit = Monthly benefit - Monthly Agent cost`
 
@@ -119,37 +140,36 @@ Model full delivery cost:
 
 `Payback months = one-time implementation cost / Net monthly benefit`
 
-Show conservative, base, and upside scenarios. Do not count all saved minutes as cash savings unless capacity is actually removed or redeployed to measurable value.
+If monthly Agent cost is zero, ROI is undefined. If net monthly benefit is zero or negative, payback does not occur under the stated assumptions.
 
-## 7. Rollout stages
+Show conservative, base, and upside scenarios. Separate realized cash, redeployed capacity, risk avoidance, and speculative upside. Do not count saved minutes as cash unless capacity is removed or demonstrably redeployed.
+
+## 9. Rollout
 
 | Stage | Required evidence to exit |
 |---|---|
-| Discovery | Documented workflow, owner, baseline, data/tool inventory, risk map |
-| Offline baseline | Representative Eval results, failure taxonomy, cost estimate |
-| Shadow mode | Live-distribution performance, no production side effects, drift visibility |
-| Assistive mode | Human acceptance/correction data, clear escalation, operating playbook |
-| Limited autonomy | Low-risk scope, approval gates, rollback, audit, on-call owner |
-| Scale | Stable quality/cost/safety by segment, capacity plan, asset governance |
+| Discovery | Workflow, owner, baseline, data/tool inventory, hard gates, risk map |
+| Offline baseline | Repeated Eval results, failure taxonomy, model eligibility, cost estimate |
+| Shadow | Live-distribution evidence without side effects, drift and incident visibility |
+| Assistive | Human acceptance/correction, review quality, escalation, operating playbook |
+| Limited autonomy | Approved action scope, policy enforcement, rollback, kill switch, audit, on-call owner |
+| Scale | Stable segmented quality/cost/safety, capacity plan, incident evidence, asset governance |
 
-Define an explicit rollback trigger at every stage. Increase autonomy by action type and risk tier, not by switching the entire workflow at once.
+Low-risk R0 work may combine stages when the owner documents evidence and rollback. R2 work must not skip shadow and assistive stages. R3 remains assistive by default.
 
-## 8. Organizational assets and productization
+Increase autonomy per action and risk tier, not for the workflow as one switch. Define rollback triggers and an incident owner at every stage.
 
-Register reusable assets with:
+## 10. Organizational assets and productization
 
-- Name, purpose, owner, version, scope, dependencies, permissions
-- Linked Eval cases and latest quality evidence
-- Supported models and tools
-- Change log, last review, known limitations, and retirement rule
+Register reusable assets with name, purpose, owner, version, scope, dependencies, permissions, linked Eval cases, latest evidence, supported models/tools, limitations, last review, and retirement rule.
 
-Track reuse only when the reused asset contributes to a successful downstream task. High invocation count without downstream quality is not evidence of value.
+Count reuse only when it contributes to downstream success.
 
-For customer productization, separate:
+For productization separate:
 
-- Reusable control plane: orchestration, identity, permissions, observability, Eval, billing
-- Reusable domain pack: workflow template, Skill, connector, rubric, policy defaults
-- Customer configuration: data mappings, policies, roles, branding, thresholds
-- Customer-specific custom work: nonstandard integrations and exceptional processes
+- Reusable control plane: orchestration, identity, policy, permissions, observability, Eval, billing
+- Reusable domain pack: workflow, Skill, connector, rubric, policy defaults
+- Customer configuration: mappings, roles, thresholds, branding, retention
+- Customer-specific custom work: exceptional integrations and processes
 
-Define the customization boundary before pricing. Price against a measurable unit such as resolved case, successful task, active seat, or governed run, and include integration and human-review costs in gross-margin analysis.
+Define customization boundaries before pricing. Price against a measurable unit such as resolved case, successful task, active seat, or governed run. Include integration, support, and human-review cost in gross-margin analysis.
