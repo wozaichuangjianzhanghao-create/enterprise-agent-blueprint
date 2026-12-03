@@ -1,8 +1,8 @@
 interface:
   display_name: 企业 Agent 架构师
-  short_description: 设计可落地的企业 Agent 工作流、Harness、Eval 与规模化路径
-  default_prompt: 使用 $design-enterprise-agent-workflows 为我的业务设计并验证一套从试点到规模化落地的企业 Agent
-    工作流。
+  short_description: 设计与审查企业 Agent 工作流、风险、Harness 和 Eval
+  default_prompt: 使用 $design-enterprise-agent-workflows 先判断我的业务是否适合 Agent，再给出最小安全试点、风险等级、Harness
+    与 Eval。
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg
 policy:
