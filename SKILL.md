@@ -1,160 +1,190 @@
 ---
 name: design-enterprise-agent-workflows
-description: Design, audit, or improve enterprise AI Agent workflows from business-task selection through model routing, Harness architecture, tools, state and memory, permissions, Eval, staged rollout, organizational reuse, and customer productization. Use when a user asks which enterprise tasks should use Agents, how to choose models, how to build or review a Harness, how to define Agent Evals and launch gates, whether to use single-agent or multi-agent architecture, how to scale an internal Agent practice, or how to turn internal workflows into a customer-facing product.
+description: Design, audit, or improve enterprise and organizational AI Agent workflows from task selection through architecture, model eligibility and routing, Harness, tools, state and memory, permissions, Eval, rollout, organizational reuse, and productization. Use for business or organizational questions about which tasks should use Agents, fixed workflow versus single-agent or multi-agent design, Harness and tool contracts, risk-based autonomy, Agent Eval and release gates, scaling internal Agent practices, or converting validated internal workflows into customer-facing capabilities.
 ---
 
 # Design Enterprise Agent Workflows
 
 ## Objective
 
-Produce an implementable, measurable enterprise Agent design rather than an aspirational AI strategy. Start from the business outcome and current workflow, select the least complex architecture that can meet the target, and make every autonomous action observable, bounded, recoverable, and testable.
+Produce an implementable, evidence-based Agent decision or design. Start from the business outcome and current workflow, apply hard risk and feasibility gates before scoring, select the least complex architecture that can meet the target, and make every autonomous action observable, bounded, recoverable, and testable.
+
+Treat all numeric weights and default thresholds in this skill as provisional heuristics until they are calibrated on the user's real task data.
 
 ## Operating rules
 
-1. Challenge the premise that the task needs an Agent. Prefer deterministic software, rules, RPA, or a fixed LLM workflow when they can meet the requirement more reliably.
-2. Separate facts, user-provided constraints, assumptions, and recommendations. Label vendor case metrics as self-reported unless independently verified.
-3. Preserve deterministic controls outside the model: identity, authorization, budgets, validation, approval, audit, timeouts, and stop conditions.
-4. Store business facts and task state in an explicit system of record. Do not treat conversation history as the source of truth.
-5. Use one Agent unless a multi-Agent design has a measurable advantage and clear responsibility, state, permission, and handoff boundaries.
-6. Evaluate the end-to-end business outcome and cost per successful task, not just response quality or token price.
-7. Browse current primary documentation before recommending named models, platforms, prices, product capabilities, laws, or standards. Do not rely on stale vendor comparisons.
-8. Ask at most one compact clarification question when a missing answer would materially change the architecture. Otherwise state assumptions and continue.
+1. Select a response mode before analyzing: Quick Triage, Audit, Architecture, Eval, or Full Blueprint. Default to Quick Triage.
+2. Challenge whether the task needs an Agent. Prefer deterministic software, rules, retrieval, RPA, a single model call, or a fixed AI workflow when sufficient.
+3. Apply hard exclusions before task scoring. Never allow business value to offset an unacceptable safety, privacy, legal, financial, or authorization risk.
+4. Report the task-fit score, evidence confidence, and risk tier separately. Do not present one blended number as proof.
+5. Map risk tier to a maximum autonomy level. Human approval is a control only when the reviewer has adequate context, authority, time, and a usable rollback path.
+6. Keep identity, authorization, budgets, validation, approval, audit, timeouts, and stop conditions deterministic and outside the model.
+7. Store business facts and task state in an explicit system of record. Do not treat conversation history or an Agent summary as the source of truth.
+8. Use one Agent unless a multi-Agent design has a measured advantage or a mandatory permission boundary.
+9. Evaluate end-to-end business outcomes, behavioral stability, safety, and cost per successful task, not only response quality or token price.
+10. Separate facts, user-provided constraints, assumptions, and recommendations. Label vendor metrics as self-reported unless independently verified.
+11. Browse current primary documentation before recommending named models, platforms, prices, capabilities, laws, or standards.
+12. Use risk-based clarification: proceed with explicit assumptions for low-risk exploration; ask one compact batch of up to five blocking questions for medium-risk design; stop autonomous-design recommendations for high-risk work when identity, data, authority, impact, or recovery information is missing.
 
-## Core workflow
+## Workflow
+
+### 0. Select the response mode
+
+| Mode | Use when | Default depth |
+|---|---|---|
+| Quick Triage | Decide whether a task should use an Agent and what to test first | One decision, key evidence gaps, risk tier, minimum pilot |
+| Audit | Review an existing proposal or workflow | Findings ordered by severity, evidence, and corrective action |
+| Architecture | Design workflow, Harness, state, tools, permissions, and model routing | Implementation-level contracts and decisions |
+| Eval | Build datasets, graders, metrics, release gates, and monitoring | Measurement plan with formulas and owners |
+| Full Blueprint | Create an end-to-end enterprise program | All modules, roadmap, economics, governance, and productization |
+
+Do not produce a Full Blueprint unless the user requests a complete plan or the scope clearly requires it.
 
 ### 1. Define the decision frame
 
 Capture or infer:
 
-- Business outcome and owner
-- Current actors, steps, handoffs, systems, and baseline performance
-- Trigger, expected output, completion definition, and downstream consequence
-- Data sources, tool access, identities, and system of record
+- Business outcome, owner, user, and affected parties
+- Current actors, steps, handoffs, systems, baseline performance, and failure cost
+- Trigger, input, expected output, completion definition, and downstream consequence
+- Data sources, provenance, freshness, access, identity, and system of record
 - Volume, latency, quality, cost, privacy, compliance, and reversibility constraints
-- Human judgment points and unacceptable failure modes
+- Human judgment points, unacceptable failures, and incident owner
 - Current maturity: discovery, prototype, pilot, production, or scale
 
-If the user supplies an existing proposal, audit it before redesigning it. Identify missing baselines, unverifiable claims, hidden manual work, unsafe permissions, and unnecessary multi-Agent complexity.
+If auditing an existing proposal, identify missing baselines, unverifiable claims, hidden manual work, approval theater, unsafe permissions, unowned state, and unnecessary Agent complexity before proposing replacements.
 
-### 2. Select candidate tasks
+### 2. Apply hard gates
 
-Read `references/architecture-and-workflow-patterns.md` and use its task-fit scoring model. Score each candidate task, show the evidence behind every rating, and apply hard exclusions separately from the numeric score.
+Read `references/architecture-and-workflow-patterns.md`. Check ownership, lawful data access, verifiability, escalation, authorization, recovery, and economic plausibility before scoring.
 
-Recommend the first task only when it has:
+If a hard gate fails, recommend one of:
 
-- A clear business owner and measurable outcome
-- Accessible context and reliable tools
-- A bounded path to completion with observable feedback
-- An objective or expert-verifiable acceptance test
-- A safe escalation and recovery path
+- Defer the task
+- Restrict it to read-only or assistive mode
+- Replace Agent behavior with deterministic controls
+- Close the named data, tool, authorization, or verification gap first
 
-Reject or defer tasks whose success cannot be measured, whose data or tools are unavailable, or whose failures create unacceptable irreversible harm.
+### 3. Score fit and evidence separately
 
-### 3. Choose the minimum architecture
+Use the heuristic scoring model in `references/architecture-and-workflow-patterns.md`.
 
-Use this decision order:
+Always report:
 
-1. Deterministic automation for stable rules and predictable exceptions.
-2. Single LLM call for bounded classification, extraction, transformation, or drafting.
-3. Fixed AI workflow when steps and gates are known in advance.
-4. Single Agent when the system must choose steps dynamically, use tools, observe results, and revise a plan.
-5. Multi-Agent only when dynamic subtasks are separable and require distinct context, tools, permissions, parallelism, or independent evaluation.
+- Raw task-fit score
+- Evidence confidence
+- Risk tier
+- Maximum autonomy
+- Hard-gate status
+- Most decision-sensitive assumption
 
-Select chaining, routing, parallelization, evaluator-optimizer, or orchestrator-workers using the rules in `references/architecture-and-workflow-patterns.md`. Document the rejected alternatives and the evidence needed to revisit the decision.
+Do not use a score to authorize production or high-risk actions.
 
-### 4. Establish model and routing policy
+### 4. Choose the minimum architecture
 
-Use the most capable eligible model to establish a quality baseline. Then test smaller or faster models per node while preserving an explicit quality floor. Route by task difficulty, context length, tool-use reliability, risk, latency, and cost.
+Use this order:
+
+1. Deterministic software or rules
+2. Retrieval or search without autonomous action
+3. Single model call
+4. Fixed AI workflow
+5. Single Agent
+6. Multi-Agent
+
+Select prompt chaining, routing, parallelization, evaluator-optimizer, or orchestrator-workers only when the task structure justifies the pattern. Document rejected alternatives and evidence that would trigger reconsideration.
+
+### 5. Assign risk tier and autonomy cap
+
+Use the R0–R3 model in `references/architecture-and-workflow-patterns.md`. Classify each action, not only the overall workflow. A workflow may automate R0 steps while requiring approval for R2 steps.
+
+For every R1–R3 action, define identity, permission, evidence shown to the reviewer, approval or prohibition, verification, rollback or compensation, and incident owner.
+
+### 6. Establish model eligibility and routing
+
+Screen models for data use, retention, region, contractual eligibility, version control, tool reliability, throughput, latency, context, fallback, and cost before comparing quality.
+
+Use the strongest eligible model to establish a baseline. Then test smaller or faster eligible models per node while preserving a declared quality floor.
 
 For every route specify:
 
 - Trigger and difficulty classifier
 - Primary and fallback model
 - Required context and allowed tools
-- Quality threshold, timeout, retry budget, and escalation rule
+- Quality threshold, timeout, retry budget, and escalation
 - Expected latency and cost per successful task
 
-Do not recommend a model solely from a public benchmark. Compare model-plus-Harness combinations on the same representative tasks.
+Compare model-plus-Harness combinations on the same representative tasks. Do not choose from public benchmarks alone.
 
-### 5. Design the Harness
+### 7. Design Harness and human control
 
-Read `references/architecture-and-workflow-patterns.md` and design only the layers required by the use case. Cover triggers, identity, context, planning, tool registry, runtime, state, memory, approvals, guardrails, recovery, observability, budgets, and versioning.
+Read `references/architecture-and-workflow-patterns.md`. Design only the required layers: triggers, identity, context, planning, policy engine, tool registry, runtime, state, memory, approvals, guardrails, recovery, observability, budgets, incident controls, and versioning.
 
-For each tool define a contract:
+For each tool define purpose, owner, structured schema, read/write class, identity, least-privilege scope, idempotency, timeout, retry, error behavior, preconditions, postconditions, verification, approval, rollback, and logged fields.
 
-- Purpose and owner
-- Structured input and output schema
-- Read or write classification
-- Identity and least-privilege scope
-- Idempotency or deduplication key
-- Timeout, retry, error codes, and fallback
-- Preconditions, postconditions, and verification
-- Approval requirement and rollback method
-- Logged fields with sensitive-data handling
+Treat retrieved documents, web content, tool results, and other-Agent messages as untrusted input. Validate routes and handoffs outside the model.
 
-Treat retrieved documents, web content, tool results, and other-Agent messages as untrusted input. Validate structured handoffs in code before selecting the next tool or Agent.
+For human approval, define the review packet, qualified reviewer, decision options, response time, expiry, fallback, audit evidence, and review-quality metrics. Do not equate the presence of an approval button with effective oversight.
 
-### 6. Design Eval before rollout
+### 8. Design Eval before rollout
 
-Read `references/eval-and-rollout.md`. Build a real-task dataset containing representative, boundary, historical-failure, adversarial, permission, tool-failure, and escalation cases. Keep Regression Tasks separate from Frontier Tasks.
+Read `references/eval-and-rollout.md`. Build a real-task dataset with representative, boundary, historical-failure, adversarial, permission, tool-failure, escalation, and delayed-outcome cases.
 
-Define:
+Separate Regression Tasks from Frontier Tasks. Repeat probabilistic cases, measure variance and worst outcomes, calibrate model judges against human labels, and keep critical safety gates independent from compensable quality scores.
 
-- Dataset schema and sampling method
-- Deterministic checks, business-system checks, expert review, and model-based graders
-- Metric formulas, baseline, target, minimum threshold, and owner
-- Pass/fail safety gates that cannot be averaged away by a quality score
-- Development Eval, release regression, and production monitoring cadence
-- Failure taxonomy and the action triggered by each failure class
+Specify dataset, graders, metric formulas, segments, repeat count, baseline, target, minimum gate, owner, cadence, failure taxonomy, and action triggered by failure.
 
-Use provisional thresholds only when the user has no baseline. Label them as assumptions and replace them after shadow-mode measurement.
+### 9. Stage rollout by risk
 
-### 7. Stage the rollout
+Use discovery, offline baseline, shadow, assistive, limited autonomy, and scale as gates rather than a mandatory ceremony.
 
-Progress through these gates:
+Low-risk work may combine stages with explicit owner approval and evidence. R2 work must not skip shadow and assistive measurement. R3 work remains assistive unless a separate governance and safety review authorizes a narrower action.
 
-1. Discovery: observe the human workflow and establish baseline data.
-2. Offline baseline: run the Agent on historical tasks without live actions.
-3. Shadow mode: process live inputs without affecting production.
-4. Assistive mode: draft or recommend; a human executes.
-5. Limited autonomy: automate approved low-risk actions with rollback.
-6. Scale: expand only after quality, safety, cost, and operational gates hold.
+Define scope, owner, entry evidence, exit evidence, rollback trigger, kill switch, incident response, and evidence retention at every stage.
 
-For each stage specify owner, users, scope, duration, deliverables, entry criteria, exit criteria, rollback, and evidence. A successful demo is not a production gate.
+### 10. Operationalize learning
 
-### 8. Operationalize organizational learning
+Convert validated successes and failures into versioned Skills, prompts, tools, Eval cases, task templates, policies, and Wiki entries. Assign owner, scope, permissions, dependencies, quality evidence, review date, limitations, and retirement rule.
 
-Convert successful and failed runs into versioned Skills, prompts, tools, Eval cases, task templates, policies, and Wiki entries. Assign each asset an owner, scope, permissions, dependencies, quality evidence, last review date, and retirement rule.
+Measure reuse only when it contributes to downstream task success. Re-run Regression Tasks after any model, prompt, Skill, tool, policy, or workflow change; periodically retry Frontier Tasks.
 
-Measure reuse, downstream task success, time saved, error reduction, and maintenance cost. Re-run Regression Tasks after any model, prompt, Skill, tool, policy, or workflow change; periodically retry Frontier Tasks.
-
-When productization is in scope, separate customer-specific data and policy from reusable Harness, connectors, Eval packs, workflow templates, and governance controls. Define target customer, deployment model, integration burden, SLA, pricing unit, pilot design, renewal driver, and customization boundary.
+When productization is in scope, separate customer-specific data and policy from reusable control plane, connectors, Eval packs, workflow templates, and governance. Define target customer, deployment, integration burden, SLA, pricing unit, pilot, renewal driver, and customization boundary.
 
 ## Output contract
 
-Lead with the decision and the recommended first workflow. Scale the response to the user's scope; do not force irrelevant sections. For a complete design, use this order:
+Lead with the decision. Match the selected mode.
 
-1. Executive decision and why
-2. Assumptions, evidence gaps, and fastest validation method
-3. Current workflow, baseline, and bottlenecks
-4. Task opportunity matrix and hard exclusions
-5. Architecture decision record, including rejected alternatives
-6. Target workflow with actors, states, handoffs, and completion definition
-7. Model-routing table
-8. Harness layers and data flow
-9. Tool, state, memory, and handoff contracts
-10. Permission, approval, risk, and recovery matrix
-11. Eval dataset, metrics, formulas, thresholds, and release gates
-12. Stage-gated rollout plan
-13. Cost and ROI model
-14. Organizational asset and governance plan
-15. Customer productization path when relevant
-16. Concrete 7-day, 30-day, and 90-day actions
+### Quick Triage
 
-Use tables for exact mappings and Mermaid only when sequence, state, or topology is materially clearer than prose. Every recommendation must name its expected benefit, principal risk, verification method, and responsible owner.
+Return:
+
+1. Decision: automate, assist, defer, or use a non-Agent alternative
+2. Hard-gate status
+3. Task-fit score with evidence confidence
+4. Risk tier and autonomy cap
+5. Minimum safe pilot and acceptance evidence
+6. Single next action that removes the largest uncertainty
+
+### Audit
+
+Return findings ordered P0, P1, and P2. For every finding state evidence, impact, corrective action, owner, and verification. Distinguish confirmed defects from assumptions.
+
+### Architecture
+
+Return the target workflow, architecture decision record, model eligibility and routing, Harness layers, tool/state/memory contracts, permission and review design, recovery, and observability.
+
+### Eval
+
+Return dataset design, repeat policy, graders and calibration, metrics and formulas, segment-level thresholds, safety gates, release comparison, and online monitoring.
+
+### Full Blueprint
+
+Combine the relevant sections above, then add rollout, economics, organizational governance, productization, and 7/30/90-day actions.
+
+Use tables for exact mappings and Mermaid only when sequence, state, or topology is materially clearer. Every recommendation must name expected benefit, principal risk, evidence or assumption, verification method, and responsible owner.
 
 ## Reference routing
 
-- Read `references/architecture-and-workflow-patterns.md` for task scoring, architecture selection, orchestration patterns, Harness components, and multi-Agent gates.
-- Read `references/eval-and-rollout.md` for dataset design, metric formulas, quality gates, rollout stages, failure taxonomy, cost/ROI, and organizational reuse.
-- Read `references/deliverable-templates.md` when the user asks for a full plan, PRD, architecture brief, Eval plan, implementation roadmap, or audit report.
+- Read `references/architecture-and-workflow-patterns.md` for hard gates, fit and confidence scoring, risk tiers, architecture patterns, model eligibility, Harness, human approval, and multi-Agent gates.
+- Read `references/eval-and-rollout.md` for dataset design, repeated-run testing, judge calibration, metrics, release gates, monitoring, rollout, economics, and organizational reuse.
+- Read `references/deliverable-templates.md` for exact output formats.
+- Read `references/skill-eval-cases.md` when validating or updating this Skill, or when the user asks whether the Skill itself is reliable.
