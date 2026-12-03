@@ -1,34 +1,43 @@
 # Deliverable templates
 
-Use only the sections needed for the user's scope.
+Use the template for the selected mode. Do not output every template by default.
 
-## 1. Executive decision
+## 1. Quick Triage
 
-- Recommended first workflow:
-- Business outcome and owner:
-- Recommended architecture:
-- Why this is the minimum sufficient design:
-- Expected benefit:
-- Principal risk:
-- Verification method:
-- Decision required now:
+- Decision: automate / assist / use non-Agent automation / defer
+- Hard gates: Pass / Fail / Unknown
+- Raw fit score:
+- Evidence confidence:
+- Risk tier:
+- Maximum autonomy:
+- Minimum safe pilot:
+- Acceptance evidence:
+- Largest uncertainty:
+- Single next action:
 
-## 2. Assumption ledger
+## 2. Audit finding
 
-| ID | Assumption or evidence gap | Why it matters | Fastest validation | Owner | Due |
-|---|---|---|---|---|---|
+| Priority | Confirmed or assumed | Evidence | Impact | Corrective action | Owner | Verification |
+|---|---|---|---|---|---|---|
 
-## 3. Task opportunity matrix
+Use P0 for safety, authorization, irreversible harm, or invalid core assumptions; P1 for material delivery or economic risk; P2 for maintainability or optimization.
 
-| Task | Value | Frequency | Context | Tools | Verifiability | Reversibility | Boundedness | Reuse | Penalties | Fit score | Decision |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+## 3. Assumption ledger
 
-List hard exclusions below the table. Never hide them inside the score.
+| ID | Assumption or evidence gap | Confidence | Decision affected | Fastest validation | Owner | Due |
+|---|---|---:|---|---|---|---|
 
-## 4. Architecture decision record
+## 4. Task opportunity matrix
+
+| Task | Hard gates | Raw fit | Evidence confidence | Priority signal | Risk tier | Autonomy cap | Key evidence | Decision |
+|---|---|---:|---:|---:|---|---|---|---|
+
+Never hide hard-gate failures inside the score.
+
+## 5. Architecture decision record
 
 - Decision:
-- Status:
+- Mode and risk tier:
 - Context:
 - Options considered:
 - Evidence:
@@ -36,46 +45,58 @@ List hard exclusions below the table. Never hide them inside the score.
 - Rejected alternatives:
 - Evidence that would trigger reconsideration:
 
-## 5. Workflow contract
+## 6. Workflow contract
 
-| Step/state | Actor | Input | Decision/action | Tool/system | Output | Verification | Failure/escalation | Owner |
-|---|---|---|---|---|---|---|---|---|
-
-## 6. Model routing
-
-| Route | Trigger | Primary model | Fallback | Context/tools | Quality gate | Timeout/retry | Escalation | Expected cost |
-|---|---|---|---|---|---|---|---|---:|
-
-## 7. Tool contract
-
-| Tool | Owner | Read/write | Input/output schema | Identity/scope | Idempotency | Verification | Approval | Rollback | SLA |
+| Step/state | Actor | Input | Decision/action | Tool/system | Output | Verification | Risk tier | Failure/escalation | Owner |
 |---|---|---|---|---|---|---|---|---|---|
 
-## 8. Risk and permission matrix
+## 7. Model eligibility and routing
 
-| Action | Risk tier | Data scope | Agent permission | Guardrail | Human approval | Audit evidence | Recovery |
+Eligibility:
+
+| Model | Data/retention | Region/contract | Version control | Tool reliability | Operations | Eligible? | Evidence gap |
 |---|---|---|---|---|---|---|---|
 
-## 9. Eval plan
+Routing:
 
-| Metric | Formula/source | Baseline | Target | Minimum gate | Segment/sample | Owner | Cadence |
-|---|---|---:|---:|---:|---|---|---|
+| Route | Trigger | Primary | Fallback | Context/tools | Quality gate | Timeout/retry | Escalation | Cost/success |
+|---|---|---|---|---|---|---|---|---:|
 
-Also list critical pass/fail gates, dataset composition, graders, Regression Tasks, Frontier Tasks, and known blind spots.
+## 8. Tool contract
 
-## 10. Rollout plan
+| Tool | Owner | Read/write | Schema | Identity/scope | Idempotency | Verification | Approval | Rollback | SLA |
+|---|---|---|---|---|---|---|---|---|---|
 
-| Stage | Scope | Deliverable | Entry | Exit | Rollback trigger | Owner | Timebox |
+## 9. Risk and autonomy matrix
+
+| Action | Tier | Maximum autonomy | Identity | Evidence shown | Approval/prohibition | Verification | Recovery | Incident owner |
+|---|---|---|---|---|---|---|---|---|
+
+## 10. Human approval contract
+
+| Action | Reviewer qualification | Review packet | Choices | Expiry | Fallback | Audit | Quality metric |
 |---|---|---|---|---|---|---|---|
 
-## 11. Economics
+## 11. Eval plan
 
-| Scenario | Volume | Success rate | Human minutes/task | Cost/success | Monthly benefit | Monthly cost | Net benefit | ROI | Payback |
+| Segment | Metric | Formula/source | Baseline | Target | Gate | Runs/case | Sample caveat | Owner | Cadence |
+|---|---|---|---:|---:|---:|---:|---|---|---|
+
+Also list critical pass/fail gates, judge calibration, Regression Tasks, Frontier Tasks, worst observed outcomes, and blind spots.
+
+## 12. Rollout
+
+| Stage | Action/risk scope | Deliverable | Entry evidence | Exit evidence | Rollback trigger | Kill switch | Owner | Timebox |
+|---|---|---|---|---|---|---|---|---|
+
+## 13. Economics
+
+| Scenario | Volume | Stable success | Human minutes/task | Cost/success | Monthly benefit | Monthly cost | Net benefit | ROI | Payback |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 
-State which benefits are realized cash, redeployed capacity, risk avoidance, or speculative upside.
+Separate realized cash, redeployed capacity, risk avoidance, and speculative upside.
 
-## 12. 7/30/90-day actions
+## 14. 7/30/90-day actions
 
 | Horizon | Action | Deliverable | Owner | Acceptance evidence | Dependency |
 |---|---|---|---|---|---|
