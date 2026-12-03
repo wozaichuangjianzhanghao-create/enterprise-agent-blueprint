@@ -1,0 +1,14 @@
+interface:
+  display_name: 企业 Agent 架构师
+  short_description: 设计可落地的企业 Agent 工作流、Harness、Eval 与规模化路径
+  default_prompt: 使用 $design-enterprise-agent-workflows 为我的业务设计并验证一套从试点到规模化落地的企业 Agent
+    工作流。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
